@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VidShare</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0e0e10;
+      --surface: #18181b;
+      --border: #2a2a30;
+      --accent: #ff4d6d;
+      --accent2: #ff8fa3;
+      --text: #f1f1f3;
+      --muted: #8c8c9a;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+    }
+
+    /* NAV */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 40px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: rgba(14,14,16,0.92);
+      backdrop-filter: blur(12px);
+      z-index: 100;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: var(--accent);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .logo-icon svg { width: 18px; height: 18px; fill: white; }
+
+    .logo-text {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.5px;
+    }
+
+    .logo-text span { color: var(--accent); }
+
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+
+    .btn-upload {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 9px 22px;
+      border-radius: 999px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s;
+    }
+
+    .btn-upload:hover { background: #e0364f; transform: scale(1.04); }
+
+    /* MAIN */
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 36px 16px 80px;
+    }
+
+    /* FEED LABEL */
+    .feed-label {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.75rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    /* VIDEO CARD */
+    .video-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      margin-bottom: 28px;
+      transition: border-color 0.2s;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    .video-card:hover { border-color: #444; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .video-card:nth-child(2) { animation-delay: 0.08s; }
+    .video-card:nth-child(3) { animation-delay: 0.16s; }
+    .video-card:nth-child(4) { animation-delay: 0.24s; }
+
+    /* video wrapper: portrait ratio */
+    .video-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      background: #111;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .video-wrap video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* play overlay */
+    .play-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0,0,0,0.28);
+      transition: opacity 0.2s;
+    }
+
+    .play-overlay.hidden { opacity: 0; pointer-events: none; }
+
+    .play-btn {
+      width: 64px; height: 64px;
+      background: rgba(255,255,255,0.18);
+      border-radius: 50%;
+      backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .video-wrap:hover .play-btn { background: rgba(255,77,109,0.7); transform: scale(1.1); }
+
+    .play-btn svg { width: 28px; height: 28px; fill: white; margin-left: 4px; }
+
+    /* card meta */
+    .card-meta {
+      padding: 14px 18px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .avatar {
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), #7b2ff7);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: white;
+      flex-shrink: 0;
+    }
+
+    .meta-info { flex: 1; }
+    .meta-title { font-size: 0.95rem; font-weight: 500; margin-bottom: 3px; }
+    .meta-sub { font-size: 0.78rem; color: var(--muted); }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .action-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      display: flex; align-items: center; gap: 5px;
+      transition: color 0.15s, background 0.15s;
+    }
+
+    .action-btn:hover { color: var(--text); background: var(--border); }
+    .action-btn.liked { color: var(--accent); }
+
+    .action-btn svg { width: 17px; height: 17px; }
+
+    /* UPLOAD MODAL */
+    .modal-bg {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(6px);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-bg.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      width: 92%;
+      max-width: 420px;
+      animation: popIn 0.25s ease;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.94); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    .modal h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.3rem;
+      margin-bottom: 6px;
+    }
+
+    .modal p { color: var(--muted); font-size: 0.88rem; margin-bottom: 22px; }
+
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      margin-bottom: 18px;
+    }
+
+    .drop-zone:hover { border-color: var(--accent); background: rgba(255,77,109,0.05); }
+
+    .drop-zone svg { width: 36px; height: 36px; fill: var(--muted); margin-bottom: 10px; }
+    .drop-zone p { color: var(--muted); font-size: 0.85rem; margin: 0; }
+    .drop-zone span { color: var(--accent); }
+
+    #fileInput { display: none; }
+
+    .modal-input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .modal-input:focus { border-color: var(--accent); }
+
+    .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
+
+    .btn-cancel {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 9px 20px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      transition: border-color 0.2s;
+    }
+
+    .btn-cancel:hover { border-color: var(--text); color: var(--text); }
+
+    .btn-post {
+      background: var(--accent);
+      border: none;
+      color: white;
+      padding: 9px 22px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: background 0.2s;
+    }
+
+    .btn-post:hover { background: #e0364f; }
+
+    /* PREVIEW bar */
+    .preview-name {
+      font-size: 0.82rem;
+      color: var(--accent2);
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      background: rgba(255,77,109,0.08);
+      border-radius: 8px;
+      display: none;
+    }
+
+    /* empty state */
+    #emptyState {
+      text-align: center;
+      padding: 60px 20px;
+      display: none;
+    }
+    #emptyState svg { width: 48px; height: 48px; fill: var(--muted); margin-bottom: 14px; }
+    #emptyState p { color: var(--muted); font-size: 0.92rem; }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+    <span class="logo-text">Vid<span>Share</span></span>
+  </a>
+  <div class="nav-right">
+    <button class="btn-upload" onclick="openModal()">⬆ Upload</button>
+  </div>
+</nav>
+
+<!-- MAIN FEED -->
+<main>
+  <div class="feed-label">Trending Now</div>
+  <div id="feed">
+
+    <!-- Card 1 (demo) -->
+    <div class="video-card">
+      <div class="video-wrap" onclick="togglePlay(this)">
+        <video loop preload="none" poster="https://picsum.photos/seed/vid1/400/711">
+          <source src="" type="video/mp4"/>
+        </video>
+        <div class="play-overlay">
+          <div class="play-btn">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="card-meta">
+        <div class="avatar">A</div>
+        <div class="meta-info">
+          <div class="meta-title">Video lucu banget 😂</div>
+          <div class="meta-sub">@agus · 2 jam lalu</div>
+        </div>
+        <div class="card-actions">
+          <button class="action-btn" onclick="toggleLike(this)">
+            <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            142
+          </button>
+          <button class="action-btn">
+            <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            38
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 2 (demo) -->
+    <div class="video-card">
+      <div class="video-wrap" onclick="togglePlay(this)">
+        <video loop preload="none" poster="https://picsum.photos/seed/vid2/400/711">
+          <source src="" type="video/mp4"/>
+        </video>
+        <div class="play-overlay">
+          <div class="play-btn">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="card-meta">
+        <div class="avatar" style="background: linear-gradient(135deg,#f7971e,#ffd200)">B</div>
+        <div class="meta-info">
+          <div class="meta-title">Kucing ketemu anjing 🐱🐶</div>
+          <div class="meta-sub">@budi · 5 jam lalu</div>
+        </div>
+        <div class="card-actions">
+          <button class="action-btn" onclick="toggleLike(this)">
+            <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            89
+          </button>
+          <button class="action-btn">
+            <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            21
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="emptyState">
+    <svg viewBox="0 0 24 24"><path d="M15 10l4.553-2.276A1 1 0 0 1 21 8.723v6.554a1 1 0 0 1-1.447.894L15 14M3 8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z"/></svg>
+    <p>Belum ada video. Upload video pertamamu!</p>
+  </div>
+</main>
+
+<!-- UPLOAD MODAL -->
+<div class="modal-bg" id="modalBg" onclick="closeOnBg(event)">
+  <div class="modal">
+    <h2>Upload Video</h2>
+    <p>Pilih video dari perangkatmu dan tambahkan judul.</p>
+
+    <div class="drop-zone" onclick="document.getElementById('fileInput').click()">
+      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+      <p>Klik atau <span>drag & drop</span> video di sini</p>
+      <p style="margin-top:4px; font-size:0.75rem;">MP4, MOV, WEBM — maks 500MB</p>
+    </div>
+
+    <input type="file" id="fileInput" accept="video/*" onchange="handleFile(this)"/>
+    <div class="preview-name" id="previewName">📹 Tidak ada file dipilih</div>
+
+    <input class="modal-input" type="text" id="videoTitle" placeholder="Judul video..." maxlength="80"/>
+
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Batal</button>
+      <button class="btn-post" onclick="postVideo()">Posting →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let selectedFile = null;
+  const colors = [
+    'linear-gradient(135deg,#ff4d6d,#c9184a)',
+    'linear-gradient(135deg,#7b2ff7,#c77dff)',
+    'linear-gradient(135deg,#0096c7,#48cae4)',
+    'linear-gradient(135deg,#2dc653,#57cc99)',
+    'linear-gradient(135deg,#f7971e,#ffd200)',
+  ];
+
+  function openModal() {
+    document.getElementById('modalBg').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modalBg').classList.remove('open');
+    selectedFile = null;
+    document.getElementById('fileInput').value = '';
+    document.getElementById('videoTitle').value = '';
+    document.getElementById('previewName').style.display = 'none';
+  }
+
+  function closeOnBg(e) {
+    if (e.target === document.getElementById('modalBg')) closeModal();
+  }
+
+  function handleFile(input) {
+    if (input.files && input.files[0]) {
+      selectedFile = input.files[0];
+      const pn = document.getElementById('previewName');
+      pn.textContent = '📹 ' + selectedFile.name;
+      pn.style.display = 'block';
+
+      // Auto-fill title from filename
+      const titleInput = document.getElementById('videoTitle');
+      if (!titleInput.value) {
+        titleInput.value = selectedFile.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+      }
+    }
+  }
+
+  function postVideo() {
+    const title = document.getElementById('videoTitle').value.trim();
+    if (!selectedFile) { alert('Pilih video dulu ya!'); return; }
+    if (!title) { alert('Isi judul videonya dulu!'); return; }
+
+    const url = URL.createObjectURL(selectedFile);
+    const initials = title.charAt(0).toUpperCase();
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    const now = 'Baru saja';
+    const likes = Math.floor(Math.random() * 20);
+
+    const card = document.createElement('div');
+    card.className = 'video-card';
+    card.style.animationDelay = '0s';
+    card.innerHTML = `
+      <div class="video-wrap" onclick="togglePlay(this)">
+        <video loop preload="metadata" src="${url}"></video>
+        <div class="play-overlay">
+          <div class="play-btn">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="card-meta">
+        <div class="avatar" style="background:${color}">${initials}</div>
+        <div class="meta-info">
+          <div class="meta-title">${title}</div>
+          <div class="meta-sub">@kamu · ${now}</div>
+        </div>
+        <div class="card-actions">
+          <button class="action-btn" onclick="toggleLike(this)">
+            <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            ${likes}
+          </button>
+          <button class="action-btn">
+            <svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            0
+          </button>
+        </div>
+      </div>
+    `;
+
+    const feed = document.getElementById('feed');
+    feed.insertBefore(card, feed.firstChild);
+    closeModal();
+  }
+
+  function togglePlay(wrap) {
+    const video = wrap.querySelector('video');
+    const overlay = wrap.querySelector('.play-overlay');
+    if (video.paused) {
+      // pause all others
+      document.querySelectorAll('video').forEach(v => {
+        if (v !== video) {
+          v.pause();
+          v.closest('.video-wrap').querySelector('.play-overlay').classList.remove('hidden');
+        }
+      });
+      video.play();
+      overlay.classList.add('hidden');
+    } else {
+      video.pause();
+      overlay.classList.remove('hidden');
+    }
+  }
+
+  function toggleLike(btn) {
+    btn.classList.toggle('liked');
+    const num = parseInt(btn.textContent.trim()) || 0;
+    const svg = btn.querySelector('svg').outerHTML;
+    btn.innerHTML = svg + ' ' + (btn.classList.contains('liked') ? num + 1 : num - 1);
+  }
+</script>
+</body>
+</html>
